@@ -32,12 +32,34 @@ const extractBilibiliUrls = async (html, url) => {
             'window.__INITIAL_STATE__'
         );
 
+        const pageValue = new URL(url).searchParams.get('p') || '1';
+        if (
+            !/^[1-9]\d*$/.test(pageValue) ||
+            !Number.isSafeInteger(Number(pageValue))
+        ) {
+            throw new Error('无效的哔哩哔哩分 P 参数');
+        }
+        const page = Number(pageValue);
+        const selectedPart = initialState?.videoData?.pages?.find(
+            item => Number(item.page) === page
+        );
+        // 非首 P 必须明确选择 cid, 避免 HTML 内嵌播放信息仍然指向首 P
+        if (page > 1) {
+            if (!selectedPart?.cid) {
+                throw new Error('无法确认当前分 P 的 cid');
+            }
+            playinfo = null;
+        }
+
         if (!playinfo && initialState) {
             console.debug(
                 `[${new Date().toLocaleString()}] 未在 HTML 中找到 window.__playinfo__, 尝试通过 API 获取...`
             );
-            const bvid = initialState.bvid;
-            const cid = initialState.videoData?.cid || initialState.epInfo?.cid;
+            const bvid = initialState.bvid || initialState.videoData?.bvid;
+            const cid =
+                selectedPart?.cid ||
+                initialState.videoData?.cid ||
+                initialState.epInfo?.cid;
             if (bvid && cid) {
                 try {
                     const apiUrl = `https://api.bilibili.com/x/player/playurl?bvid=${bvid}&cid=${cid}&fnval=4048`;
@@ -107,6 +129,11 @@ const extractBilibiliUrls = async (html, url) => {
                     `[${new Date().toLocaleString()}] 使用 URL 哈希值作为文件名: ${filename}`
                 );
             }
+        }
+
+        // 分 P 必须使用独立缓存键, 首 P 保持兼容原有缓存
+        if (page > 1) {
+            filename += `_p${page}`;
         }
 
         // 加上质量标识
