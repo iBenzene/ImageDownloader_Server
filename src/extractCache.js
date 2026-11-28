@@ -63,7 +63,15 @@ const writeExtractCache = async (url, downloader, mediaUrls) => {
         // 校验: 所有 URL 必须已转换为 CDN URL, 避免缓存含有未代理原始 URL 的脏数据
         if (config.publicBase) {
             const base = config.publicBase.replace(/\/+$/, '');
-            const uncachedUrls = mediaUrls.filter(u => !u.startsWith(base));
+            const uncachedUrls = mediaUrls
+                .flatMap(media => {
+                    if (media && typeof media === 'object') {
+                        const { cover, video } = media;
+                        return video == null ? [cover] : [cover, video];
+                    }
+                    return [media];
+                })
+                .filter(u => typeof u !== 'string' || !u.startsWith(base));
             if (uncachedUrls.length > 0) {
                 console.warn(
                     `[${new Date().toLocaleString()}] 跳过写入 extract 缓存: ${uncachedUrls.length} 个 URL 未成功转换为 CDN URL`
