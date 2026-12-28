@@ -57,6 +57,9 @@ app.set('s3AccessKeyId', s3AccessKeyId);
 app.set('s3SecretAccessKey', s3SecretAccessKey);
 app.set('s3PublicBase', s3PublicBase);
 
+const { createJsonSyncStore } = require('./src/jsonSyncStore');
+const { createMysqlSyncStore } = require('./src/mysqlSyncStore');
+
 // 从环境变量中读取其他配置
 const enableCacheReuse = process.env.ENABLE_CACHE_REUSE === 'true';
 const extractCacheTtl = process.env.EXTRACT_CACHE_TTL_SECONDS || '';
@@ -88,6 +91,44 @@ app.use((err, req, res, next) => {
     }
 });
 
-app.listen(port, () => {
-    console.log(`Server is running at http://0.0.0.0:${port}`);
+const start = async () => {
+    const backend = process.env.DB_TYPE || 'json';
+    if (backend !== 'json' && backend !== 'mysql') {
+        throw new Error('DB_TYPE must be json or mysql');
+    }
+
+    if (backend === 'mysql') {
+        const store = createMysqlSyncStore(
+            process.env.DB_URL,
+            process.env.DB_SSL_CA_FILE
+        );
+        try {
+            await store.init();
+        } catch (error) {
+            await store.close();
+            throw error;
+        }
+        app.set('syncStore', store);
+    } else {
+        app.set(
+            'syncStore',
+            createJsonSyncStore(() => ({
+                accessKeyId: s3AccessKeyId,
+                bucket: s3Bucket,
+                endpoint: s3Endpoint,
+                secretAccessKey: s3SecretAccessKey
+            }))
+        );
+    }
+
+    app.listen(port, () => {
+        console.log(
+            `Server is running at http://0.0.0.0:${port} (sync storage: ${backend})`
+        );
+    });
+};
+
+start().catch(error => {
+    console.error(`服务端启动失败: ${error.message}`);
+    process.exitCode = 1;
 });

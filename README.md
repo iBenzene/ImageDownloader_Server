@@ -57,6 +57,9 @@ services:
 | S3_PUBLIC_BASE            | 可选，S3 存储桶的访问路径，允许使用 CDN 或自定义域名，支持 virtual-hosted-style 的访问方式，例如 `https://<accountid>.r2.cloudflarestorage.com/{bucket}` 或 `https://cdn.example.com` | -             |
 | ENABLE_CACHE_REUSE        | 是否复用已有缓存，仅在 `useProxy=true` 的代理路径下生效，`true` 表示启用 extract 请求缓存并复用已存在的 S3 对象，`false` 表示忽略已有的 S3 缓存并重新下载资源                         | false         |
 | EXTRACT_CACHE_TTL_SECONDS | extract 请求的缓存时间（秒），例如 `86400` 表示 1 天                                                                                                                                  | 2592000       |
+| DB_TYPE                   | 收藏和下载历史的存储后端，可选 json（存 S3 中）或 mysql                                                                                                                               | json          |
+| DB_URL                    | 数据库连接 URL，例如 `mysql://user:password@mysql:3306/image_downloader`                                                                                                              | -             |
+| DB_SSL_CA_FILE            | 数据库 TLS 连接使用的 CA 证书路径                                                                                                                                                     | -             |
 
 ### 🔄 代理下载
 
