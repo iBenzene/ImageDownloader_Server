@@ -114,7 +114,7 @@ const createMysqlSyncStore = (url, caFile) => {
             // 读写都先锁定对应集合, 避免游标越过尚未提交的记录
             const [streams] = await conn.execute(
                 `SELECT last_change_ms FROM image_downloader_sync_streams
-                 WHERE collection = ? FOR ${incoming.length ? 'UPDATE' : 'SHARE'}`,
+                 WHERE collection = ? ${incoming.length ? 'FOR UPDATE' : 'LOCK IN SHARE MODE'}`,
                 [collection]
             );
             const [[clock]] = await conn.query(
